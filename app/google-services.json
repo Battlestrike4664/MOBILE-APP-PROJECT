@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "313993315795",
+    "project_id": "safepath-unimas",
+    "storage_bucket": "safepath-unimas.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:313993315795:android:df2a27bffb0804ecefdb26",
+        "android_client_info": {
+          "package_name": "com.apexapps.safepath"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBaSpbkshKP2jRmPhPJaVcj3E4_NmXRO9g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

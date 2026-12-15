@@ -94,12 +94,12 @@ class SpotReportRepository(context: Context) {
         return report.id
     }
 
-    suspend fun confirm(id: String): Boolean {
-        val db = firestore ?: return DemoSpots.confirm(id)
+    suspend fun confirm(id: String): Boolean = confirmationMutex.withLock {
+        val db = firestore ?: return@withLock DemoSpots.confirm(id)
         val uid = signedInUid()
         val report = db.collection("spots").document(id)
         val confirmation = report.collection("confirmations").document(uid)
-        return db.runTransaction { transaction ->
+        db.runTransaction { transaction ->
             val snapshot = transaction.get(report)
             check(snapshot.exists()) { "This report is no longer available." }
             if (transaction.get(confirmation).exists()) {
@@ -167,6 +167,8 @@ class SpotReportRepository(context: Context) {
 
     private companion object {
         val authMutex = Mutex()
+        // Keep overlapping requests for this installation from racing on the same confirmation.
+        val confirmationMutex = Mutex()
         var pendingSignIn: Task<AuthResult>? = null
     }
 }

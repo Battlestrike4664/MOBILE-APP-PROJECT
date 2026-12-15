@@ -2,10 +2,9 @@ package com.apexapps.safepath
 
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.content.res.Configuration
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.view.Gravity
@@ -14,6 +13,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.HorizontalScrollView
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -42,16 +42,6 @@ class SpotListActivity : SafePathActivity() {
         }
     }
 
-    private val darkMode: Boolean
-        get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_YES
-    private val accentColor: Int
-        get() = if (darkMode) Color.rgb(153, 223, 208) else Color.rgb(16, 99, 91)
-    private val mutedColor: Int
-        get() = if (darkMode) Color.rgb(191, 209, 205) else Color.rgb(71, 91, 86)
-    private val cardColor: Int
-        get() = if (darkMode) Color.rgb(30, 46, 43) else Color.WHITE
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         viewModel = ViewModelProvider(this, object : ViewModelProvider.Factory {
@@ -62,36 +52,46 @@ class SpotListActivity : SafePathActivity() {
             }
         })[SpotFeedViewModel::class.java]
 
-        val body = showScreen("SafePath UNIMAS", R.id.nav_spots)
-        val heading = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val spotsTitle = text("Spots", 20f).apply { setTypeface(typeface, Typeface.BOLD) }
-        heading.addView(spotsTitle, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        val reportButton = button("Report a spot") {
-            reportResult.launch(Intent(this, ReportSpotActivity::class.java))
-        }.apply { isAllCaps = false }
-        heading.addView(reportButton, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        val optionsButton = Button(this).apply {
-            text = "⋮"
-            textSize = 22f
+        val colors = palette
+        val optionsButton = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_more_vert)
+            imageTintList = ColorStateList.valueOf(colors.textPrimary)
             contentDescription = "Spot list options"
-            setPadding(0, 0, 0, 0)
-            minWidth = 0
-            minimumWidth = 0
+            background = borderlessRipple(colors.rippleOnLight)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { openOptionsMenu(it) }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
         }
-        heading.addView(optionsButton, LinearLayout.LayoutParams(dp(48), WRAP_CONTENT).apply {
-            marginStart = dp(3)
-        })
-        body.addView(heading)
 
-        val filterBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val fab = buildReportFab()
+        val body = showScreen(
+            title = "SafePath UNIMAS",
+            selectedTab = R.id.nav_spots,
+            headerAction = optionsButton,
+            floatingAction = fab,
+        )
+
+        val filterBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), 0, dp(4))
+        }
         SpotFilter.entries.forEach { filter ->
-            val chip = button(filter.title) { viewModel.filterBy(filter) }.apply {
+            val chip = Button(this).apply {
+                text = filter.title
+                textSize = 13.5f
                 isAllCaps = false
+                minWidth = 0
+                minimumWidth = 0
+                minHeight = dp(36)
+                minimumHeight = dp(36)
+                stateListAnimator = null
+                setPadding(dp(16), dp(7), dp(16), dp(7))
+                setOnClickListener { viewModel.filterBy(filter) }
             }
             chips[filter] = chip
             filterBar.addView(chip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-                marginEnd = dp(6)
+                marginEnd = dp(8)
             })
         }
         body.addView(HorizontalScrollView(this).apply {
@@ -99,12 +99,14 @@ class SpotListActivity : SafePathActivity() {
             addView(filterBar, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         })
 
-        status = text("", 14f).apply {
-            setTextColor(mutedColor)
-            setPadding(0, dp(8), 0, 0)
+        status = TextView(this).apply {
+            textSize = 13f
+            setTextColor(colors.textSecondary)
+            setPadding(dp(2), dp(8), dp(2), dp(2))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         body.addView(status)
+
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(rows)
 
@@ -116,6 +118,43 @@ class SpotListActivity : SafePathActivity() {
                         Toast.makeText(this@SpotListActivity, message, Toast.LENGTH_SHORT).show()
                     }
                 }
+            }
+        }
+    }
+
+    private fun buildReportFab(): View {
+        val colors = palette
+        val shape = GradientDrawable().apply {
+            cornerRadius = dp(28).toFloat()
+            setColor(colors.primary)
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            elevation = dp(6).toFloat()
+            setPadding(dp(18), dp(13), dp(20), dp(13))
+            background = RippleDrawable(ColorStateList.valueOf(colors.rippleOnPrimary), shape, null)
+            contentDescription = "Report a spot"
+            addView(
+                ImageView(this@SpotListActivity).apply {
+                    setImageResource(R.drawable.ic_add)
+                    imageTintList = ColorStateList.valueOf(colors.onPrimary)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) },
+            )
+            addView(
+                TextView(this@SpotListActivity).apply {
+                    text = "Report a spot"
+                    textSize = 14.5f
+                    setTypeface(Typeface.DEFAULT_BOLD)
+                    setTextColor(colors.onPrimary)
+                },
+            )
+            setOnClickListener {
+                reportResult.launch(Intent(this@SpotListActivity, ReportSpotActivity::class.java))
             }
         }
     }
@@ -149,15 +188,22 @@ class SpotListActivity : SafePathActivity() {
     }
 
     private fun render(state: SpotFeedUiState) {
+        val colors = palette
         chips.forEach { (filter, chip) ->
             val selected = state.filter == filter
             chip.isSelected = selected
-            chip.backgroundTintList = ColorStateList.valueOf(if (selected) accentColor else cardColor)
-            chip.setTextColor(when {
-                selected && darkMode -> Color.rgb(19, 40, 35)
-                selected -> Color.WHITE
-                else -> accentColor
-            })
+            chip.setTypeface(if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
+            chip.setTextColor(if (selected) colors.onPrimary else colors.textPrimary)
+            val shape = GradientDrawable().apply {
+                cornerRadius = dp(999).toFloat()
+                setColor(if (selected) colors.primary else colors.surface)
+                if (!selected) setStroke(dp(1), colors.border)
+            }
+            chip.background = RippleDrawable(
+                ColorStateList.valueOf(if (selected) colors.rippleOnPrimary else colors.rippleOnLight),
+                shape,
+                null,
+            )
         }
 
         val visibleReports = state.visibleReports
@@ -175,43 +221,62 @@ class SpotListActivity : SafePathActivity() {
 
         rows.removeAllViews()
         if (state.failed) {
-            rows.addView(button("Retry") { viewModel.refreshFeed() }.apply { isAllCaps = false })
+            rows.addView(
+                outlinedButton("Retry") { viewModel.refreshFeed() },
+                LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) },
+            )
         }
         visibleReports.forEach { report ->
-            rows.addView(spotCard(report, state), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                topMargin = dp(10)
-            })
+            rows.addView(
+                spotCard(report, state),
+                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+                    topMargin = dp(12)
+                },
+            )
         }
     }
 
     private fun spotCard(report: SpotReport, state: SpotFeedUiState): View {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(8))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setColor(cardColor)
-                setStroke(dp(1), if (darkMode) Color.rgb(50, 71, 65) else Color.rgb(217, 231, 226))
-            }
+        val colors = palette
+        val card = cardContainer(paddingDp = 16)
+
+        val summary = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        val summary = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val icon = ImageView(this).apply {
-            setImageResource(categoryIcon(report.category))
-            imageTintList = ColorStateList.valueOf(accentColor)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        summary.addView(icon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
-        val title = text(report.category, 16f).apply { setTypeface(typeface, Typeface.BOLD) }
-        summary.addView(title, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        val badge = categoryBadge(report.category)
+        summary.addView(badge, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        summary.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         val ageLabel = if (report.id == state.postedReportId) "New report" else formatAge(report.createdAtMillis)
-        val age = text(ageLabel, 12f).apply { setTextColor(mutedColor) }
+        val age = TextView(this).apply {
+            text = ageLabel
+            textSize = 12.5f
+            setTextColor(if (report.id == state.postedReportId) colors.primaryText else colors.textSecondary)
+            if (report.id == state.postedReportId) setTypeface(Typeface.DEFAULT_BOLD)
+        }
         summary.addView(age, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         card.addView(summary)
-        card.addView(text(report.description, 15f).apply { setPadding(0, dp(9), 0, 0) })
 
-        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val area = text(report.area, 13f).apply { setTextColor(mutedColor) }
+        val descriptionView = TextView(this).apply {
+            text = report.description
+            textSize = 15.5f
+            setTextColor(colors.textPrimary)
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(0, dp(12), 0, dp(14))
+        }
+        card.addView(descriptionView)
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val area = TextView(this).apply {
+            text = report.area
+            textSize = 13f
+            setTextColor(colors.textSecondary)
+        }
         actions.addView(area, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+
         val confirming = report.id in state.pendingConfirmations
         val confirmed = report.id in state.confirmations
         val label = when {
@@ -219,25 +284,44 @@ class SpotListActivity : SafePathActivity() {
             confirmed -> "Confirmed · ${report.confirmCount}"
             else -> "Me too · ${report.confirmCount}"
         }
-        val confirmButton = button(label) { viewModel.confirm(report.id) }.apply {
+        val confirmShape = GradientDrawable().apply {
+            cornerRadius = dp(999).toFloat()
+            setColor(if (confirmed) colors.primarySoft else colors.surface)
+            if (!confirmed) setStroke(dp(1), colors.border)
+        }
+        val confirmButton = Button(this).apply {
+            text = label
+            textSize = 13f
             isAllCaps = false
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(colors.primaryText)
+            minWidth = 0
+            minimumWidth = 0
+            minHeight = dp(34)
+            minimumHeight = dp(34)
+            stateListAnimator = null
+            setPadding(dp(14), dp(6), dp(14), dp(6))
             isEnabled = !confirming && !confirmed
+            background = if (isEnabled) {
+                RippleDrawable(ColorStateList.valueOf(colors.rippleOnLight), confirmShape, null)
+            } else {
+                confirmShape
+            }
+            setOnClickListener { viewModel.confirm(report.id) }
         }
         actions.addView(confirmButton, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         card.addView(actions)
         return card
     }
 
-    private fun categoryIcon(category: String): Int = when (category) {
-        SpotFilter.LIGHTING.category -> android.R.drawable.ic_menu_day
-        SpotFilter.ISOLATED.category -> android.R.drawable.ic_menu_compass
-        SpotFilter.HARASSMENT.category -> android.R.drawable.ic_dialog_alert
-        else -> android.R.drawable.ic_menu_info_details
-    }
-
     private fun formatAge(timestamp: Long): String {
         val now = System.currentTimeMillis()
         if (timestamp <= 0 || now - timestamp < DateUtils.MINUTE_IN_MILLIS) return "Just now"
-        return DateUtils.getRelativeTimeSpanString(timestamp, now, DateUtils.MINUTE_IN_MILLIS).toString()
+        return DateUtils.getRelativeTimeSpanString(
+            timestamp,
+            now,
+            DateUtils.MINUTE_IN_MILLIS,
+            DateUtils.FORMAT_ABBREV_RELATIVE,
+        ).toString()
     }
 }

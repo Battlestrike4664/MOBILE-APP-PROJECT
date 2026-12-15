@@ -1,17 +1,16 @@
 package com.apexapps.safepath
 
 import android.app.AlertDialog
-import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
 import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -43,29 +42,39 @@ class MyReportsActivity : SafePathActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val content = showScreen("My reports", R.id.nav_my_reports)
+        val colors = palette
+
+        refresh = textActionButton("Refresh", colors.primaryText) { manager.refresh() }
+        val content = showScreen(
+            title = "My reports",
+            selectedTab = R.id.nav_my_reports,
+            headerAction = refresh,
+        )
 
         progress = ProgressBar(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(8)
             }
             visibility = View.GONE
         }
         content.addView(progress)
-        status = text("").apply {
+
+        status = TextView(this).apply {
+            textSize = 14f
+            setTextColor(colors.textSecondary)
+            setPadding(dp(2), dp(6), dp(2), dp(6))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         content.addView(status)
-        refresh = button("Refresh") { manager.refresh() }
-        content.addView(refresh)
+
         buildEditor(content)
 
         reportList = verticalLayout()
         content.addView(reportList)
-        content.addView(text("Only you can edit or delete these reports.", 14f).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(18), 0, dp(8))
-        })
+
+        content.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(12), 1f))
+        content.addView(footerCaption("Only you can edit or delete these reports."))
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -86,40 +95,70 @@ class MyReportsActivity : SafePathActivity() {
     }
 
     private fun buildEditor(parent: LinearLayout) {
-        editorPanel = card().apply { visibility = View.GONE }
-        editorPanel.addView(text("Edit description", 19f).apply { setTypeface(typeface, Typeface.BOLD) })
-        editorPanel.addView(text("Describe the spot in 10 to 300 characters. Leave out names.", 14f))
+        val colors = palette
+        editorPanel = cardContainer(
+            fillColor = colors.surface,
+            strokeColor = colors.primary,
+            strokeWidthDp = 2,
+            cornerDp = 16,
+            paddingDp = 16,
+        ).apply { visibility = View.GONE }
 
-        description = EditText(this).apply {
-            hint = "Describe the spot"
+        editorPanel.addView(TextView(this).apply {
+            text = "Edit description"
+            textSize = 17f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(colors.textPrimary)
+        })
+        editorPanel.addView(TextView(this).apply {
+            text = "Describe the spot in 10 to 300 characters. Leave out names."
+            textSize = 13f
+            setTextColor(colors.textSecondary)
+            setPadding(0, dp(4), 0, dp(10))
+        })
+
+        description = styledEditText("Describe the spot", singleLine = false).apply {
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 3
             maxLines = 6
             gravity = Gravity.TOP or Gravity.START
             filters = arrayOf(InputFilter.LengthFilter(SpotFields.maximumDescription))
-            doAfterTextChanged { manager.updateDraft(it?.toString().orEmpty()) }
+            doAfterTextChanged {
+                background = inputFieldBackground(hasError = false)
+                manager.updateDraft(it?.toString().orEmpty())
+            }
         }
-        editorPanel.addView(description)
-        editStatus = text("", 14f).apply {
+        editorPanel.addView(description, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+
+        editStatus = TextView(this).apply {
+            textSize = 13f
+            setTextColor(colors.danger)
+            setPadding(dp(2), dp(6), dp(2), dp(4))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         editorPanel.addView(editStatus)
 
-        val actions = horizontalLayout()
-        cancelEdit = button("Cancel") { manager.cancelEdit() }
-        saveEdit = button("Save changes") { manager.saveEdit() }
-        actions.addView(cancelEdit, actionLayoutParams())
-        actions.addView(saveEdit, actionLayoutParams())
+        val actions = horizontalLayout().apply {
+            setPadding(0, dp(10), 0, 0)
+        }
+        cancelEdit = outlinedButton("Cancel") { manager.cancelEdit() }
+        saveEdit = primaryButton("Save changes") { manager.saveEdit() }
+        actions.addView(cancelEdit, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+            marginEnd = dp(8)
+        })
+        actions.addView(saveEdit, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         editorPanel.addView(actions)
 
         parent.addView(editorPanel, cardLayoutParams())
     }
 
     private fun render(state: MyReportsState) {
+        val colors = palette
         val busy = state.isRefreshing || state.isSaving
         progress.isVisible = busy
         refresh.isEnabled = !busy && state.editor == null
+        refresh.alpha = if (refresh.isEnabled) 1f else 0.4f
         refresh.text = if (state.error != null) "Try again" else "Refresh"
 
         val statusMessage = when {
@@ -129,6 +168,7 @@ class MyReportsActivity : SafePathActivity() {
             else -> ""
         }
         status.text = statusMessage
+        status.setTextColor(if (state.error != null) colors.danger else colors.textSecondary)
         status.isVisible = statusMessage.isNotEmpty()
         renderEditor(state.editor, busy)
 
@@ -151,22 +191,34 @@ class MyReportsActivity : SafePathActivity() {
             description.setSelection(description.length())
         }
         description.isEnabled = !busy
-        saveEdit.isEnabled = !busy
-        cancelEdit.isEnabled = !busy
+        description.background = inputFieldBackground(hasError = editor.error != null)
+        updatePrimaryButtonEnabled(saveEdit, !busy)
+        updateOutlinedButtonEnabled(cancelEdit, !busy)
         editStatus.text = editor.error.orEmpty()
         editStatus.isVisible = editor.error != null
     }
 
     private fun reportCard(report: SpotReport, actionsEnabled: Boolean): View {
-        val card = card()
-        val heading = horizontalLayout()
-        heading.addView(text(report.category, 17f).apply {
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, 0, dp(8), 0)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        heading.addView(text(relativeTime(report.createdAtMillis), 13f))
+        val colors = palette
+        val card = cardContainer(paddingDp = 16)
+
+        val heading = horizontalLayout().apply { gravity = Gravity.CENTER_VERTICAL }
+        heading.addView(categoryBadge(report.category), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        heading.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        heading.addView(TextView(this).apply {
+            text = relativeTime(report.createdAtMillis)
+            textSize = 12.5f
+            setTextColor(colors.textSecondary)
+        })
         card.addView(heading)
-        card.addView(text(report.description).apply { setPadding(0, dp(7), 0, dp(8)) })
+
+        card.addView(TextView(this).apply {
+            text = report.description
+            textSize = 15.5f
+            setTextColor(colors.textPrimary)
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(0, dp(12), 0, dp(12))
+        })
 
         val actions = horizontalLayout().apply { gravity = Gravity.CENTER_VERTICAL }
         val confirmations = when (report.confirmCount) {
@@ -175,22 +227,34 @@ class MyReportsActivity : SafePathActivity() {
             else -> "${report.confirmCount} people said Me too"
         }
         actions.addView(
-            text(confirmations, 13f),
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+            TextView(this).apply {
+                text = confirmations
+                textSize = 13f
+                setTextColor(colors.textSecondary)
+            },
+            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),
         )
-        actions.addView(button("Edit") {
-            manager.edit(report.id)
-            editorPanel.post {
-                description.requestRectangleOnScreen(Rect(0, 0, description.width, description.height))
-            }
-        }.apply {
-            isEnabled = actionsEnabled
-            contentDescription = "Edit ${report.category} report"
-        }, actionLayoutParams())
-        actions.addView(button("Delete") { confirmDelete(report) }.apply {
-            isEnabled = actionsEnabled
-            contentDescription = "Delete ${report.category} report"
-        }, actionLayoutParams())
+        actions.addView(
+            textActionButton("Edit", colors.primaryText) {
+                manager.edit(report.id)
+                editorPanel.post {
+                    description.requestRectangleOnScreen(Rect(0, 0, description.width, description.height))
+                }
+            }.apply {
+                isEnabled = actionsEnabled
+                alpha = if (actionsEnabled) 1f else 0.4f
+                contentDescription = "Edit ${report.category} report"
+            },
+            actionLayoutParams(),
+        )
+        actions.addView(
+            textActionButton("Delete", colors.danger) { confirmDelete(report) }.apply {
+                isEnabled = actionsEnabled
+                alpha = if (actionsEnabled) 1f else 0.4f
+                contentDescription = "Delete ${report.category} report"
+            },
+            actionLayoutParams(),
+        )
         card.addView(actions)
         return card
     }
@@ -206,27 +270,11 @@ class MyReportsActivity : SafePathActivity() {
         deleteDialog?.show()
     }
 
-    private fun card() = verticalLayout().apply {
-        val padding = dp(12)
-        setPadding(padding, padding, padding, padding)
-        val attrs = obtainStyledAttributes(intArrayOf(android.R.attr.colorAccent))
-        val accent = try { attrs.getColor(0, Color.GRAY) } finally { attrs.recycle() }
-        background = GradientDrawable().apply {
-            cornerRadius = dp(12).toFloat()
-            setStroke(dp(1), (accent and 0x00ffffff) or 0x55000000)
-            setColor(Color.TRANSPARENT)
-        }
+    private fun cardLayoutParams() = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+        topMargin = dp(12)
     }
 
-    private fun cardLayoutParams() = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-    ).apply { topMargin = dp(10) }
-
-    private fun actionLayoutParams() = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-    )
+    private fun actionLayoutParams() = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
 
     private fun verticalLayout() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL

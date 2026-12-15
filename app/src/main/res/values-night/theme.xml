@@ -1,9 +1,10 @@
 <resources>
     <style name="Theme.SafePath" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#86DBC7</item>
-        <item name="android:windowBackground">#151C19</item>
-        <item name="android:statusBarColor">#151C19</item>
-        <item name="android:navigationBarColor">#151C19</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">#7ED8CE</item>
+        <item name="android:colorPrimary">#0F837E</item>
+        <item name="android:windowBackground">#121817</item>
+        <item name="android:statusBarColor">#121817</item>
+        <item name="android:navigationBarColor">#18211F</item>
     </style>
 </resources>
