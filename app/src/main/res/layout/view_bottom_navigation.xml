@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
+    <Button
+        android:id="@+id/nav_spots"
+        style="@style/SafePathNavButton"
+        android:text="@string/tab_spots" />
+
+    <Button
+        android:id="@+id/nav_safe_walk"
+        style="@style/SafePathNavButton"
+        android:text="@string/tab_safe_walk" />
+
+    <Button
+        android:id="@+id/nav_my_reports"
+        style="@style/SafePathNavButton"
+        android:text="@string/tab_my_reports" />
+
+    <Button
+        android:id="@+id/nav_contacts"
+        style="@style/SafePathNavButton"
+        android:text="@string/tab_contacts" />
+</LinearLayout>

@@ -1,0 +1,13 @@
+<resources>
+    <style name="Base.Theme.SafePath" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">#0B6B67</item>
+        <item name="android:colorPrimary">#0B6B67</item>
+        <item name="android:windowBackground">#FBF8F3</item>
+        <item name="android:statusBarColor">#FBF8F3</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.SafePath" parent="Base.Theme.SafePath" />
+</resources>

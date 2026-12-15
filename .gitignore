@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+.idea/
+**/build/
+*.iml
+local.properties
+*.jks
+*.keystore
+keystore.properties
+.firebase/
+firebase-debug.log
+firestore-debug.log
