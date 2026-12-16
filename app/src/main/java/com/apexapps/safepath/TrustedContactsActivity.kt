@@ -24,13 +24,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
-// Member A: add, view, edit and delete trusted contacts stored locally in Room.
 class TrustedContactsActivity : SafePathActivity() {
     private val contacts by lazy { AppDatabase.get(this).contactDao() }
     private lateinit var contactList: LinearLayout
     private lateinit var formHeading: TextView
     private lateinit var nickname: EditText
-    private lateinit var nicknameHelper: TextView
     private lateinit var phone: EditText
     private lateinit var phoneHelper: TextView
     private lateinit var save: Button
@@ -49,7 +47,7 @@ class TrustedContactsActivity : SafePathActivity() {
         formHeading = TextView(this).apply {
             text = "Add a contact"
             textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
+            setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(colors.textPrimary)
             setPadding(0, 0, 0, dp(10))
         }
@@ -58,31 +56,21 @@ class TrustedContactsActivity : SafePathActivity() {
         formCard.addView(fieldLabel("Nickname"))
         nickname = styledEditText("e.g. Kak Ain").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
-            filters = arrayOf(InputFilter.LengthFilter(ContactValidator.MAX_NICKNAME + 10))
+            filters = arrayOf(InputFilter.LengthFilter(60))
             doAfterTextChanged {
                 background = inputFieldBackground(hasError = false)
-                nicknameHelper.text = NICKNAME_HELPER
-                nicknameHelper.setTextColor(palette.textSecondary)
             }
         }
         formCard.addView(nickname, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
-        nicknameHelper = TextView(this).apply {
-            text = NICKNAME_HELPER
-            textSize = 12.5f
-            setTextColor(colors.textSecondary)
-            setPadding(dp(2), dp(4), dp(2), dp(2))
-        }
-        formCard.addView(nicknameHelper)
-
-        formCard.addView(fieldLabel("Mobile number").apply { setPadding(0, dp(10), 0, dp(4)) })
+        formCard.addView(fieldLabel("Mobile number").apply { setPadding(0, dp(12), 0, dp(4)) })
         phone = styledEditText("012-345 6789").apply {
             inputType = InputType.TYPE_CLASS_PHONE
             filters = arrayOf(InputFilter.LengthFilter(25))
             doAfterTextChanged {
                 background = inputFieldBackground(hasError = false)
-                phoneHelper.text = PHONE_HELPER
                 phoneHelper.setTextColor(palette.textSecondary)
+                phoneHelper.text = PHONE_HELPER
             }
         }
         formCard.addView(phone, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -98,19 +86,17 @@ class TrustedContactsActivity : SafePathActivity() {
         save = primaryButton("Save contact", ::saveContact)
         formCard.addView(save, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
-        cancel = outlinedButton("Cancel") { resetForm() }
-        formCard.addView(
-            cancel,
-            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) },
-        )
+        cancel = outlinedButton("Cancel edit") { resetForm() }
+        formCard.addView(cancel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+            topMargin = dp(8)
+        })
 
-        body.addView(
-            formCard,
-            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(14) },
-        )
+        body.addView(formCard, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+            topMargin = dp(14)
+        })
 
         body.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(12), 1f))
-        body.addView(footerCaption("Contacts stay on this phone only. They are never uploaded."))
+        body.addView(footerCaption("Contacts stay on this phone only."))
 
         editingId = savedInstanceState?.getLong("contact_id") ?: 0L
         nickname.setText(savedInstanceState?.getString("nickname").orEmpty())
@@ -130,7 +116,7 @@ class TrustedContactsActivity : SafePathActivity() {
         text = label
         textSize = 12.5f
         setTextColor(palette.textSecondary)
-        typeface = Typeface.DEFAULT_BOLD
+        setTypeface(Typeface.DEFAULT_BOLD)
         setPadding(0, 0, 0, dp(4))
     }
 
@@ -151,10 +137,9 @@ class TrustedContactsActivity : SafePathActivity() {
                 textSize = 14.5f
                 setTextColor(colors.textSecondary)
             })
-            contactList.addView(
-                emptyCard,
-                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) },
-            )
+            contactList.addView(emptyCard, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+                topMargin = dp(4)
+            })
             return
         }
         items.forEachIndexed { index, contact ->
@@ -166,11 +151,11 @@ class TrustedContactsActivity : SafePathActivity() {
             infoCol.addView(TextView(this).apply {
                 text = contact.nickname
                 textSize = 15.5f
-                typeface = Typeface.DEFAULT_BOLD
+                setTypeface(Typeface.DEFAULT_BOLD)
                 setTextColor(colors.textPrimary)
             })
             infoCol.addView(TextView(this).apply {
-                text = ContactValidator.format(contact.phone)
+                text = contact.phone
                 textSize = 13.5f
                 setTextColor(colors.textSecondary)
                 setPadding(0, dp(2), 0, 0)
@@ -194,17 +179,13 @@ class TrustedContactsActivity : SafePathActivity() {
                 setOnClickListener { requestDeletion(contact) }
             }
             card.addView(editBtn, LinearLayout.LayoutParams(dp(42), dp(42)))
-            card.addView(
-                deleteBtn,
-                LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(2) },
-            )
+            card.addView(deleteBtn, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                marginStart = dp(2)
+            })
 
-            contactList.addView(
-                card,
-                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                    topMargin = if (index == 0) dp(4) else dp(10)
-                },
-            )
+            contactList.addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+                topMargin = if (index == 0) dp(4) else dp(10)
+            })
         }
     }
 
@@ -223,84 +204,65 @@ class TrustedContactsActivity : SafePathActivity() {
         if (!save.isEnabled) return
         editingId = contact.id
         nickname.setText(contact.nickname)
-        phone.setText(ContactValidator.format(contact.phone))
-        clearFieldErrors()
+        phone.setText(contact.phone)
+        nickname.error = null
+        phone.error = null
+        nickname.background = inputFieldBackground(hasError = false)
+        phone.background = inputFieldBackground(hasError = false)
+        phoneHelper.setTextColor(palette.textSecondary)
+        phoneHelper.text = PHONE_HELPER
         updateEditLabels()
         nickname.requestFocus()
         nickname.setSelection(nickname.text.length)
     }
 
     private fun saveContact() {
-        val rawNickname = nickname.text.toString()
-        val rawPhone = phone.text.toString()
-        val nameErr = ContactValidator.nicknameError(rawNickname)
-        val phoneErr = ContactValidator.phoneError(rawPhone)
-
-        if (nameErr != null) {
+        val displayName = nickname.text.toString().trim()
+        if (displayName.isEmpty()) {
             nickname.background = inputFieldBackground(hasError = true)
-            nicknameHelper.text = nameErr
-            nicknameHelper.setTextColor(palette.danger)
-            nickname.error = nameErr
-        }
-        if (phoneErr != null) {
-            phone.background = inputFieldBackground(hasError = true)
-            phoneHelper.text = phoneErr
-            phoneHelper.setTextColor(palette.danger)
-            phone.error = phoneErr
-        }
-        if (nameErr != null) {
+            nickname.error = "Enter a nickname."
             nickname.requestFocus()
             return
         }
-        if (phoneErr != null) {
+        val mobileNumber = normalizeMalaysianMobile(phone.text.toString())
+        if (mobileNumber == null) {
+            phone.background = inputFieldBackground(hasError = true)
+            phoneHelper.setTextColor(palette.danger)
+            phoneHelper.text = PHONE_HELPER
+            phone.error = "Enter a valid Malaysian mobile number."
             phone.requestFocus()
             return
         }
 
-        val cleanName = rawNickname.trim()
-        val cleanPhone = ContactValidator.normalize(rawPhone)
-        val currentId = editingId
-
+        val contact = TrustedContact(editingId, displayName, mobileNumber)
         lifecycleScope.launch {
-            updatePrimaryButtonEnabled(save, enabled = false)
-            updateOutlinedButtonEnabled(cancel, enabled = false)
+            updatePrimaryButtonEnabled(save, false)
+            updateOutlinedButtonEnabled(cancel, false)
             try {
-                val existing = contacts.findByPhone(cleanPhone)
-                if (existing != null && existing.id != currentId) {
-                    val dupMsg = "This number is already saved as ${existing.nickname}."
-                    phone.background = inputFieldBackground(hasError = true)
-                    phoneHelper.text = dupMsg
-                    phoneHelper.setTextColor(palette.danger)
-                    phone.error = dupMsg
-                    phone.requestFocus()
-                    return@launch
-                }
-
-                val contact = TrustedContact(currentId, cleanName, cleanPhone)
                 if (contact.id == 0L) {
                     contacts.insert(contact)
-                    message("Contact saved on this phone.")
                 } else if (contacts.update(contact) == 0) {
                     message("This contact was already removed.")
-                } else {
-                    message("Contact updated.")
+                    resetForm()
+                    return@launch
                 }
+                message("Contact saved.")
                 resetForm()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 message("Could not save the contact. Try again.")
             } finally {
-                updatePrimaryButtonEnabled(save, enabled = true)
-                updateOutlinedButtonEnabled(cancel, enabled = true)
+                updatePrimaryButtonEnabled(save, true)
+                updateOutlinedButtonEnabled(cancel, true)
             }
         }
     }
 
     private fun requestDeletion(contact: TrustedContact) {
         AlertDialog.Builder(this)
-            .setTitle("Delete ${contact.nickname}?")
-            .setMessage("This removes the contact from this phone. You can add it again later.")
+            .setTitle("Delete contact?")
+            .setMessage("Remove ${contact.nickname} from this phone?")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete") { _, _ ->
                 lifecycleScope.launch {
@@ -319,28 +281,22 @@ class TrustedContactsActivity : SafePathActivity() {
     }
 
     private fun resetForm() {
-        editingId = 0L
+        editingId = 0
         nickname.text.clear()
         phone.text.clear()
-        clearFieldErrors()
-        updateEditLabels()
-    }
-
-    private fun clearFieldErrors() {
         nickname.error = null
         phone.error = null
         nickname.background = inputFieldBackground(hasError = false)
         phone.background = inputFieldBackground(hasError = false)
-        nicknameHelper.text = NICKNAME_HELPER
-        nicknameHelper.setTextColor(palette.textSecondary)
-        phoneHelper.text = PHONE_HELPER
         phoneHelper.setTextColor(palette.textSecondary)
+        phoneHelper.text = PHONE_HELPER
+        updateEditLabels()
     }
 
     private fun updateEditLabels() {
         val editing = editingId != 0L
         formHeading.text = if (editing) "Edit contact" else "Add a contact"
-        save.text = if (editing) "Update contact" else "Save contact"
+        save.text = if (editing) "Save changes" else "Save contact"
         cancel.visibility = if (editing) View.VISIBLE else View.GONE
     }
 
@@ -349,7 +305,6 @@ class TrustedContactsActivity : SafePathActivity() {
     }
 
     private companion object {
-        const val NICKNAME_HELPER = "Who should get your Safe Walk link"
         const val PHONE_HELPER = "Enter a Malaysian mobile number, such as 012-345 6789."
     }
 }

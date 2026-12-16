@@ -13,7 +13,6 @@ import androidx.room.RoomDatabase
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-// Member A: one trusted contact, stored locally on this phone only (Room table trusted_contacts).
 @Entity(tableName = "trusted_contacts")
 data class TrustedContact(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -21,14 +20,10 @@ data class TrustedContact(
     val phone: String,
 )
 
-// Member A: CRUD operations for trusted contacts.
 @Dao
 interface TrustedContactDao {
     @Query("SELECT * FROM trusted_contacts ORDER BY nickname COLLATE NOCASE, id")
     fun observeAll(): Flow<List<TrustedContact>>
-
-    @Query("SELECT * FROM trusted_contacts WHERE phone = :phone LIMIT 1")
-    suspend fun findByPhone(phone: String): TrustedContact?
 
     @Insert
     suspend fun insert(contact: TrustedContact): Long
@@ -40,7 +35,6 @@ interface TrustedContactDao {
     suspend fun delete(contact: TrustedContact): Int
 }
 
-// Member A: singleton Room database shared across the app.
 @Database(entities = [TrustedContact::class], version = 1, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun contactDao(): TrustedContactDao
@@ -58,4 +52,17 @@ abstract class AppDatabase : RoomDatabase() {
                 ).build().also { instance = it }
             }
     }
+}
+
+private val mobilePattern = Regex("01(?:1[0-9]{8}|[02-9][0-9]{7})")
+private val phoneSeparators = Regex("[\\s-]+")
+
+internal fun normalizeMalaysianMobile(input: String): String? {
+    val compactNumber = input.trim().replace(phoneSeparators, "")
+    val localNumber = if (compactNumber.startsWith("+60")) {
+        "0" + compactNumber.substring(3)
+    } else {
+        compactNumber
+    }
+    return localNumber.takeIf(mobilePattern::matches)
 }
