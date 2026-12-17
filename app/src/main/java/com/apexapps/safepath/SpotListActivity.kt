@@ -17,6 +17,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,11 +33,13 @@ class SpotListActivity : SafePathActivity() {
     private lateinit var status: TextView
     private lateinit var rows: LinearLayout
     private val chips = mutableMapOf<SpotFilter, Button>()
+    private var optionsMenu: PopupMenu? = null
     private val reportResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
             val reportId = result.data?.getStringExtra(ReportSpotActivity.CREATED_REPORT_ID)
             if (reportId != null) {
                 viewModel.reportPosted(reportId)
+                (rows.parent?.parent as? ScrollView)?.smoothScrollTo(0, 0)
                 Toast.makeText(this, "Report posted.", Toast.LENGTH_SHORT).show()
             }
         }
@@ -169,8 +172,14 @@ class SpotListActivity : SafePathActivity() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        optionsMenu?.dismiss()
+        super.onDestroy()
+    }
+
     private fun openOptionsMenu(anchor: View) {
-        PopupMenu(this, anchor).apply {
+        optionsMenu?.dismiss()
+        optionsMenu = PopupMenu(this, anchor).apply {
             menu.add("Newest first").setOnMenuItemClickListener {
                 viewModel.sortBy(SpotOrder.NEWEST)
                 true

@@ -54,7 +54,7 @@ data class SafePathPalette(
 abstract class SafePathActivity : ComponentActivity() {
     protected val palette: SafePathPalette
         get() {
-            val isDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
             return if (isDark) {
                 SafePathPalette(
@@ -139,7 +139,7 @@ abstract class SafePathActivity : ComponentActivity() {
             text = title
             textSize = 22f
             setTextColor(colors.textPrimary)
-            setTypeface(Typeface.DEFAULT_BOLD)
+            typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(if (showBack) 0 else 4), dp(2), dp(8), dp(2))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 isAccessibilityHeading = true
@@ -198,7 +198,7 @@ abstract class SafePathActivity : ComponentActivity() {
                 tabs.findViewById<Button>(tabId).apply {
                     val active = tabId == selectedTab
                     isSelected = active
-                    setTypeface(if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
+                    typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                     setTextColor(if (active) colors.primaryText else colors.textSecondary)
                     setCompoundDrawables(null, navIconDrawable(iconRes, active, colors), null, null)
                     setOnClickListener {
@@ -254,18 +254,11 @@ abstract class SafePathActivity : ComponentActivity() {
         return layer
     }
 
-    protected fun text(value: String, size: Float = 15f): TextView = TextView(this).apply {
-        text = value
-        textSize = size
-        setTextColor(palette.textPrimary)
-        setPadding(0, dp(3), 0, dp(3))
-    }
-
     protected fun sectionLabel(value: String): TextView = TextView(this).apply {
         text = value
         textSize = 13f
         setTextColor(palette.textSecondary)
-        setTypeface(Typeface.DEFAULT_BOLD)
+        typeface = Typeface.DEFAULT_BOLD
         setPadding(dp(2), dp(14), 0, dp(6))
     }
 
@@ -277,15 +270,13 @@ abstract class SafePathActivity : ComponentActivity() {
         setPadding(dp(8), dp(14), dp(8), dp(8))
     }
 
-    protected fun button(label: String, onClick: () -> Unit): Button = primaryButton(label, onClick)
-
     protected fun primaryButton(label: String, onClick: () -> Unit): Button {
         val colors = palette
         return Button(this).apply {
             text = label
             textSize = 15f
             isAllCaps = false
-            setTypeface(Typeface.DEFAULT_BOLD)
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(colors.onPrimary)
             minHeight = dp(50)
             minimumHeight = dp(50)

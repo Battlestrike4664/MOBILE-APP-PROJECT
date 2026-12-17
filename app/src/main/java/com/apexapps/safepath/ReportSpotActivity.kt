@@ -314,6 +314,9 @@ class ReportSpotActivity : SafePathActivity() {
         if (chosen != null) {
             areaBannerTitle.text = "Location set · $chosen"
             areaBannerSubtitle.text = "Only this approximate campus area is attached to this report."
+            if (selectedCategory != null && ::status.isInitialized && submission.state.value == SubmissionState.Idle) {
+                showStatus("", isError = false)
+            }
         } else {
             areaBannerTitle.text = "Choose a campus area"
             areaBannerSubtitle.text = "Only the area you select is attached to this report."

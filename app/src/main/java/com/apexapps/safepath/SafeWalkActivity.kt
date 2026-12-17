@@ -22,6 +22,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -53,6 +54,9 @@ class SafeWalkActivity : SafePathActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tracker = LocationTracker(this)
+        if (savedInstanceState != null && savedInstanceState.containsKey(KEY_SELECTED_CONTACT_ID)) {
+            selectedContactId = savedInstanceState.getLong(KEY_SELECTED_CONTACT_ID)
+        }
         val colors = palette
         val body = showScreen("Safe Walk", R.id.nav_safe_walk)
 
@@ -146,15 +150,32 @@ class SafeWalkActivity : SafePathActivity() {
         val contactDao = AppDatabase.get(this).contactDao()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                contactDao.observeAll().collect { renderContacts(it) }
+                contactDao.observeAll()
+                    .catch { renderContactReadError() }
+                    .collect { renderContacts(it) }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        selectedContactId?.let { outState.putLong(KEY_SELECTED_CONTACT_ID, it) }
     }
 
     override fun onStop() {
         tracker.cancel()
         clearPreview("GPS ready", START_STATUS)
         super.onStop()
+    }
+
+    private fun renderContactReadError() {
+        currentContacts = emptyList()
+        selectedContactId = null
+        contactChoices.removeAllViews()
+        contactStatus.text = "Could not load contacts. Open Contacts to retry."
+        contactStatus.setTextColor(palette.danger)
+        contactStatus.visibility = View.VISIBLE
+        updateOutlinedButtonEnabled(getLocation, false)
     }
 
     private fun renderContacts(contacts: List<TrustedContact>) {
@@ -311,5 +332,6 @@ class SafeWalkActivity : SafePathActivity() {
 
     private companion object {
         const val START_STATUS = "Location permission is only asked when you start."
+        const val KEY_SELECTED_CONTACT_ID = "selected_contact_id"
     }
 }

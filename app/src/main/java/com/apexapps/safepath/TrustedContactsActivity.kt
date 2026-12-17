@@ -33,6 +33,7 @@ class TrustedContactsActivity : SafePathActivity() {
     private lateinit var phoneHelper: TextView
     private lateinit var save: Button
     private lateinit var cancel: Button
+    private var deleteDialog: AlertDialog? = null
     private var editingId = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +48,7 @@ class TrustedContactsActivity : SafePathActivity() {
         formHeading = TextView(this).apply {
             text = "Add a contact"
             textSize = 17f
-            setTypeface(Typeface.DEFAULT_BOLD)
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(colors.textPrimary)
             setPadding(0, 0, 0, dp(10))
         }
@@ -118,6 +119,11 @@ class TrustedContactsActivity : SafePathActivity() {
         setTextColor(palette.textSecondary)
         setTypeface(Typeface.DEFAULT_BOLD)
         setPadding(0, 0, 0, dp(4))
+    }
+
+    override fun onDestroy() {
+        deleteDialog?.dismiss()
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -260,7 +266,8 @@ class TrustedContactsActivity : SafePathActivity() {
     }
 
     private fun requestDeletion(contact: TrustedContact) {
-        AlertDialog.Builder(this)
+        deleteDialog?.dismiss()
+        deleteDialog = AlertDialog.Builder(this)
             .setTitle("Delete contact?")
             .setMessage("Remove ${contact.nickname} from this phone?")
             .setNegativeButton("Cancel", null)
@@ -277,7 +284,8 @@ class TrustedContactsActivity : SafePathActivity() {
                     }
                 }
             }
-            .show()
+            .create()
+        deleteDialog?.show()
     }
 
     private fun resetForm() {
